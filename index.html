@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AbCellera SOTP Valuation Model v4 · ABCL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0e0e10; --bg-elevated: #18181b; --bg-card: #1c1c20;
+  --border: #2a2a2f; --border-strong: #3a3a42;
+  --text: #e8e8ed; --text-muted: #9a9aa3; --text-dim: #6a6a73;
+  --accent: #d4ff4a; --accent-soft: rgba(212, 255, 74, 0.12);
+  --positive: #4ade80; --negative: #f87171; --warning: #fbbf24;
+  --serif: 'Fraunces', Georgia, serif; --sans: 'Inter Tight', system-ui, sans-serif; --mono: 'JetBrains Mono', monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--text); font-family: var(--sans); -webkit-font-smoothing: antialiased; line-height: 1.5; }
+body::before { content:''; position:fixed; inset:0; pointer-events:none; z-index:-1;
+  background-image: radial-gradient(circle at 25% 15%, rgba(212,255,74,0.04), transparent 40%), radial-gradient(circle at 75% 85%, rgba(74,222,128,0.03), transparent 40%); }
+.container { max-width: 1480px; margin: 0 auto; padding: 48px 32px 80px; }
+header { border-bottom: 1px solid var(--border); padding-bottom: 32px; margin-bottom: 40px; display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: end; }
+.eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+.eyebrow::before { content:''; width: 16px; height: 1px; background: var(--accent); }
+h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(40px, 5vw, 60px); line-height: 1; letter-spacing: -0.025em; margin-bottom: 12px; }
+h1 .italic { font-style: italic; font-weight: 400; }
+.subtitle { color: var(--text-muted); font-size: 15px; max-width: 580px; }
+.header-right { text-align: right; }
+.ticker-block { display: inline-flex; align-items: baseline; gap: 16px; }
+.ticker-symbol { font-family: var(--mono); font-size: 13px; color: var(--text-muted); letter-spacing: 0.1em; }
+.ticker-price { font-family: var(--serif); font-size: 32px; font-weight: 500; }
+.ticker-currency { font-family: var(--mono); font-size: 12px; color: var(--text-dim); }
+.meta-row { margin-top: 8px; font-family: var(--mono); font-size: 11px; color: var(--text-dim); letter-spacing: 0.05em; }
+.main-grid { display: grid; grid-template-columns: 360px 1fr; gap: 40px; }
+@media (max-width: 1024px) { .main-grid { grid-template-columns: 1fr; } header { grid-template-columns: 1fr; } .header-right { text-align: left; } }
+.inputs-panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: 4px; padding: 28px; position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow-y: auto; }
+.inputs-panel::-webkit-scrollbar { width: 4px; }
+.inputs-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+.section-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.section-label:not(:first-child) { margin-top: 26px; }
+.section-label.lead { color: var(--accent); }
+.input-row { margin-bottom: 16px; }
+.input-label { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; color: var(--text-muted); margin-bottom: 7px; }
+.input-label-name { flex: 1; }
+.input-value { font-family: var(--mono); color: var(--accent); font-weight: 500; font-size: 12px; }
+input[type="range"] { width: 100%; height: 2px; background: var(--border); outline: none; -webkit-appearance: none; appearance: none; cursor: pointer; }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 13px; height: 13px; background: var(--accent); border-radius: 50%; cursor: pointer; transition: transform 0.15s; }
+input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.3); }
+input[type="range"]::-moz-range-thumb { width: 13px; height: 13px; background: var(--accent); border-radius: 50%; cursor: pointer; border: none; }
+.switch-group { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2px; background: var(--bg-elevated); border: 1px solid var(--border); padding: 2px; border-radius: 2px; }
+.switch-btn { background: transparent; border: none; color: var(--text-muted); font-family: var(--sans); font-size: 12px; font-weight: 500; padding: 8px 4px; cursor: pointer; border-radius: 2px; transition: all 0.15s; }
+.switch-btn:hover { color: var(--text); }
+.switch-btn.active { background: var(--accent-soft); color: var(--accent); }
+.switch-btn.fail.active { background: rgba(248,113,113,0.15); color: var(--negative); }
+.switch-btn.success.active { background: rgba(74,222,128,0.15); color: var(--positive); }
+.hint { font-size: 10.5px; color: var(--text-dim); margin-top: 5px; line-height: 1.4; }
+.results-panel { min-width: 0; }
+.hero-result { margin-bottom: 36px; }
+.hero-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+.scenario-card { background: var(--bg-card); padding: 28px 24px; position: relative; }
+.scenario-card.base { background: var(--bg-elevated); }
+.scenario-card.base::before { content:'CASO BASE'; position: absolute; top: 12px; right: 16px; font-family: var(--mono); font-size: 9px; letter-spacing: 0.15em; color: var(--accent); }
+.scenario-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-dim); margin-bottom: 12px; }
+.scenario-price { font-family: var(--serif); font-size: 44px; font-weight: 500; line-height: 1; }
+.scenario-price-currency { font-size: 22px; color: var(--text-muted); }
+.scenario-delta { margin-top: 10px; display: flex; align-items: baseline; gap: 8px; }
+.delta-pct { font-family: var(--mono); font-size: 13px; font-weight: 600; }
+.delta-pct.positive { color: var(--positive); }
+.delta-pct.negative { color: var(--negative); }
+.delta-pct.neutral { color: var(--text-muted); }
+.delta-label { font-size: 11px; color: var(--text-dim); }
+section { margin-bottom: 32px; }
+.results-panel h2 { font-family: var(--serif); font-size: 22px; font-weight: 500; margin-bottom: 8px; }
+.card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 4px; padding: 28px 32px; }
+.sotp-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+.sotp-table th { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-dim); text-align: left; padding: 8px 0; border-bottom: 1px solid var(--border); font-weight: 500; }
+.sotp-table th:nth-child(2), .sotp-table th:nth-child(3) { text-align: right; }
+.sotp-table td { padding: 13px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+.sotp-table td:nth-child(2) { text-align: right; font-family: var(--mono); font-size: 13px; white-space: nowrap; }
+.sotp-table td:nth-child(3) { text-align: right; font-family: var(--mono); font-size: 11px; color: var(--text-muted); width: 180px; }
+.bar-container { display: inline-block; width: 90px; height: 5px; background: var(--bg-elevated); border-radius: 3px; overflow: hidden; vertical-align: middle; margin-right: 8px; }
+.bar-fill { display: block; height: 100%; background: var(--accent); }
+.bar-fill.negative { background: var(--negative); }
+.sotp-table tr.total td { border-top: 2px solid var(--border-strong); border-bottom: none; font-weight: 600; font-size: 15px; padding-top: 16px; color: var(--accent); }
+.comparables-subtitle, .backtest-subtitle { color: var(--text-muted); font-size: 13px; margin-bottom: 24px; }
+.comp-chart { position: relative; height: 130px; margin: 50px 0 30px; }
+.comp-axis { position: absolute; bottom: 30px; left: 0; right: 0; height: 1px; background: var(--border-strong); }
+.comp-marker { position: absolute; transform: translateX(-50%); text-align: center; }
+.comp-marker-dot { width: 11px; height: 11px; border-radius: 50%; margin: 0 auto; }
+.comp-marker.market .comp-marker-dot { background: var(--text); }
+.comp-marker.model .comp-marker-dot { background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.comp-marker.analyst .comp-marker-dot { background: var(--text-dim); }
+.comp-marker-price { font-family: var(--mono); font-size: 12px; font-weight: 600; margin-bottom: 6px; }
+.comp-marker-label { font-size: 10px; color: var(--text-dim); margin-top: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+.tam-box { margin-top: 18px; padding: 16px 18px; background: var(--bg-elevated); border-left: 2px solid var(--accent); border-radius: 2px; font-size: 12.5px; color: var(--text-muted); line-height: 1.6; }
+.tam-box strong { color: var(--text); }
+.tam-figure { font-family: var(--mono); color: var(--accent); }
+.backtest-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+.backtest-card { background: var(--bg-card); padding: 22px; }
+.backtest-date { font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; color: var(--text-dim); text-transform: uppercase; margin-bottom: 16px; }
+.backtest-prices { display: flex; gap: 20px; margin-bottom: 12px; }
+.bt-price { flex: 1; }
+.bt-price-label { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 4px; }
+.bt-price-value { font-family: var(--serif); font-size: 24px; font-weight: 500; }
+.bt-price.model .bt-price-value { color: var(--accent); }
+.bt-gap { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); font-family: var(--mono); font-size: 11px; color: var(--text-muted); }
+.bt-gap-value { font-weight: 600; color: var(--warning); }
+.note { margin-top: 22px; font-size: 12.5px; color: var(--text-muted); line-height: 1.65; padding: 16px 18px; background: var(--bg-elevated); border-left: 2px solid var(--accent); border-radius: 2px; }
+.note strong { color: var(--text); }
+.disclaimer { margin-top: 18px; padding: 14px 16px; background: var(--bg-elevated); border-radius: 2px; font-size: 11px; color: var(--text-dim); line-height: 1.6; border-left: 2px solid var(--warning); }
+footer { margin-top: 56px; padding-top: 28px; border-top: 1px solid var(--border); font-size: 11px; color: var(--text-dim); display: flex; justify-content: space-between; font-family: var(--mono); letter-spacing: 0.05em; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.hero-result, section { animation: fadeUp 0.5s ease backwards; }
+section:nth-child(2){animation-delay:.1s}section:nth-child(3){animation-delay:.15s}section:nth-child(4){animation-delay:.2s}section:nth-child(5){animation-delay:.25s}
+@media (max-width: 768px) { .container { padding: 24px 16px; } .hero-grid, .backtest-grid { grid-template-columns: 1fr; } .inputs-panel { position: static; max-height: none; } }
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <div class="header-left">
+    <div class="eyebrow">Sum-of-the-parts · build from scratch · v4</div>
+    <h1>AppCellera <span class="italic">Valor intrínseco</span></h1>
+    <p class="subtitle">Valoración suma-de-partes con lente única por activo: lo que genera flujos se valora por flujos (rNPV), lo demás por balance. Sin doble conteo. TAM informa el peak de ABCL635.</p>
+  </div>
+  <div class="header-right">
+    <div class="ticker-block">
+      <span class="ticker-symbol">NASDAQ: ABCL</span>
+      <span class="ticker-currency">$</span>
+      <span class="ticker-price" id="market-price">4.80</span>
+    </div>
+    <div class="meta-row">Q1 2026 · 303.9M shares out · USD</div>
+  </div>
+</header>
+
+<div class="main-grid">
+
+<aside class="inputs-panel">
+
+  <div class="section-label">Catalizador binario</div>
+  <div class="input-row">
+    <div class="input-label"><span class="input-label-name">Phase 2 readout ABCL635 (Q3 2026)</span></div>
+    <div class="switch-group" id="switch-p2">
+      <button class="switch-btn fail" data-val="fail">Fail</button>
+      <button class="switch-btn active" data-val="pending">Pending</button>
+      <button class="switch-btn success" data-val="success">Success</button>
+    </div>
+    <div class="hint">Success sube el PoS a fase siguiente; Fail anula el rNPV del lead.</div>
+  </div>
+
+  <div class="section-label lead">ABCL635 · TAM × cuota → peak</div>
+  <div class="input-row">
+    <div class="input-label"><span class="input-label-name">TAM no-hormonal US ($B)</span><span class="input-value" id="v-tam">$6.0B</span></div>
+    <input type="range" id="i-tam" min="2" max="12" step="0.5" value="6">
+    <div class="hint">Cifra oficial AbCellera: $6B+ = ~1M+ pacientes × >$5k/año (precio bruto). Ya incluye pacientes × precio, no se multiplica de nuevo.</div>
+  </div>
+  <div class="input-row">
+    <div class="input-label"><span class="input-label-name">Cuota de mercado ABCL635 (%)</span><span class="input-value" id="v-share">30%</span></div>
+    <input type="range" id="i-share" min="5" max="60" step="1" value="30">
+    <div class="hint">Cuota del TAM no-hormonal que captura ABCL635. Referencia: la clase NK3R entera (~$2B oficial) ≈ 33% del TAM. Hansen: "solo necesitamos una porción pequeña".</div>
+  </div>
+  <div class="input-row">
+    <div class="input-label"><span class="input-label-name">Ajuste ex-US / neto (×)</span><span class="input-value" id="v-ous">1.1</span></div>
+    <input type="range" id="i-ous" min="0.6" max="2" step="0.1" value="1.1">
+    <div class="hint">El TAM es solo-US y a precio bruto. Subir por ventas ex-US; bajar por precio neto &lt; bruto. 1.1 = leve crédito por ventas internacionales netas del haircut de precio.</div>
+  </div>
+
+  <div class="section-label lead">ABCL635 · clínica y financiero</div>
+  <div class="input-row">
+    <div class="input-label"><span class="input-label-name">PoS desde fase actual (Ph2)</span><span class="input-value" id="v-pos">40%</span></div>
+    <input type="range" id="i-pos" min="10" max="90" step="1" value="40">
+  </div>
+  <div class="input-row">
+    <div class="input-label"><span class="input-label-name">Año primer ingreso</span><span class="input-value" id="v-launch">2031</span></div>
+    <input type="range" id="i-launch" min="2029" max="2033" step="1" value="2031">
+  </div>
+  <div class="input-row">
+    <div class="input-label"><span class="input-label-name">Margen / royalty efectivo (%)</span><span class="input-value" id="v-margin">35%</span></div>
+    <input type="range" id="i-margin" min="12" max="55" step="1" value="35">
+    <div class="hint"><strong>Qué asume este número:</strong> si AbCellera <strong>comercializa</strong> ABCL635 (sola o con socio menor), es el margen operativo del producto (~30-45%; el formato auto-inyectable mensual ayuda). Si lo <strong>licencia</strong> a un partner grande (lo más probable para una empresa sin fuerza de ventas), no es un margen sino la <strong>tasa de royalty efectiva</strong> sobre ventas (~12-25%). NO uses el "casi 100%" que AbCellera cita: eso es para royalties de programas de partners, no para un fármaco propio.</div>
+  </div>
+  <div class="input-row">
+    <div class="input-label"><span class="input-label-name">Coste desarrollo restante ($M)</span><span class="input-value" id="v-devcost">$220M</span></div>
+    <input type="range" id="i-devcost" min="0" max="500" step="10" value="220">
+    <div class="hint"><strong>Va ligado al margen de arriba.</strong> Si AbCellera <strong>desarrolla sola</strong> hasta aprobación: ~$220M (Phase 3 en VMS ≈ $150-300M + fin de Phase 2 + NDA). Si <strong>licencia</strong> a un partner, el socio suele pagar la Phase 3 → baja a ~$30-60M. Riesgo al alza: la FDA podría exigir estudios puente por hacer los ensayos en Canadá (→ $300-400M).</div>
+  </div>
+
+  <div class="section-label">Resto pipeline (valor × programa)</div>
+  <div class="input-row">
+    <div class="input-label"><span class="input-label-name">ABCL575 (activo out-license) $M</span><span class="input-value" id="v-vp1">$50M</span></div>
+    <input type="range" id="i-vp1" min="0" max="250" step="5" value="50">
+    <div class="hint">AbCellera NO lo desarrollará sola más allá de Phase 1 (dicho explícitamente). Valor = lo que pague un partner por licenciarlo (upfront + hitos + royalties), no el de un programa propio. La diferenciación (dosis cada 6 meses) lo hace atractivo si los datos de Q4 2026 confirman.</div>
+  </div>
+  <div class="input-row">
+    <div class="input-label"><span class="input-label-name">IND-enabling c/u (×2) $M</span><span class="input-value" id="v-vpind">$25M</span></div>
+    <input type="range" id="i-vpind" min="0" max="100" step="5" value="25">
+  </div>
+  <div class="input-row">
+    <div class="input-label"><span class="input-label-name">Discovery c/u (×20) $M</span><span class="input-value" id="v-vpdisc">$3M</span></div>
+    <input type="range" id="i-vpdisc" min="0" max="15" step="0.5" value="3">
+    <div class="hint">20+ programas tempranos (PoS ~4%); el valor está en el agregado, no en ninguno. <strong>Ojo solapamiento:</strong> estos programas SON el output de la plataforma. Para no duplicar, la línea "Plataforma" abajo debe valorar solo la generación FUTURA (más allá de estos 20), no el motor entero.</div>
+  </div>
+
+  <div class="section-label">Activos económicos y caja</div>
+  <div class="input-row">
+    <div class="input-label"><span class="input-label-name">Plataforma + patentes $M</span><span class="input-value" id="v-platform">$210M</span></div>
+    <input type="range" id="i-platform" min="0" max="500" step="10" value="210">
+    <div class="hint">Valor <strong>residual</strong> del motor: capacidad de generar negocio FUTURO + valor estratégico/de adquisición de la tecnología (motor de anticuerpos + TetraGenetics + cola de 104 programas con partners). <strong>NO duplica</strong> discovery, partner milestones ni Trianni, que ya están en sus líneas. Rango defendible $150-300M; techo prudente ~$300M antes de solapar.</div>
+  </div>
+  <div class="input-row">
+    <div class="input-label"><span class="input-label-name">Partner milestones + royalties $M</span><span class="input-value" id="v-partner">$110M</span></div>
+    <input type="range" id="i-partner" min="0" max="500" step="5" value="110">
+    <div class="hint">rNPV de la cola de <strong>104 programas con partners</strong> (19 ya en clínica). Royalties 1.5-9% en contratos recientes. La línea con MÁS respaldo factual del modelo. Rango defendible $80-150M. Nota: el pico COVID de Lilly ($327-443M) fue irrepetible, no sirve de ancla.</div>
+  </div>
+  <div class="input-row">
+    <div class="input-label"><span class="input-label-name">Trianni licensing (acotado) $M</span><span class="input-value" id="v-trianni">$15M</span></div>
+    <input type="range" id="i-trianni" min="0" max="80" step="5" value="15">
+    <div class="hint">Solo el negocio de <strong>licensing a terceros</strong> (~$1M/año recurrente hasta vencer patentes 2031-2037). <strong>NO los $90M de coste</strong> (sunk cost + prima de burbuja 2021; hubo impairment en 2024). El valor de Trianni como herramienta <strong>interna</strong> (genera anticuerpos propios) ya está en la línea "Plataforma", no se duplica aquí. ~1% del modelo.</div>
+  </div>
+  <div class="input-row">
+    <div class="input-label"><span class="input-label-name">Gov funding incluido (% de $176M)</span><span class="input-value" id="v-govpct">40%</span></div>
+    <input type="range" id="i-govpct" min="0" max="100" step="5" value="40">
+    <div class="hint">Los $176M figuran como <strong>pasivo</strong> (deferred gov contributions): dinero de Canadá/BC atado a construir la fábrica GMP. No es caja libre. Contamos solo el <strong>subsidio neto</strong> (financiación gratis y no dilutiva + valor residual de la fábrica, ya operativa desde 2025). 40% es prudente; rango razonable 20-50%. NO 100% (sería contar el bruto como caja).</div>
+  </div>
+  <div class="input-row">
+    <div class="input-label"><span class="input-label-name">Haircut inmuebles en suelo (%)</span><span class="input-value" id="v-ppeh">60%</span></div>
+    <input type="range" id="i-ppeh" min="0" max="100" step="5" value="60">
+    <div class="hint">Cuánto de los $423M de inmuebles/equipo cuenta en el suelo. 60% asume que un comprador estratégico valoraría la fábrica GMP (nueva, abierta 2025, poco depreciada). Solo afecta al escenario malo; rango defendible 40-60%. 0% = solo caja; 100% = valor contable pleno (irreal en venta forzada).</div>
+  </div>
+
+  <div class="section-label">Capital y dilución</div>
+  <div class="input-row" style="margin-bottom:10px;">
+    <div class="hint" style="margin-top:0;">El cash burn corporativo se ha retirado de la valoración: se asume que la empresa <strong style="color:var(--text-muted);">diluye</strong> para financiar las pérdidas hasta ser autosostenible. Ese coste se refleja aquí abajo, en las acciones diluidas proyectadas, no como una resta directa al valor.</div>
+  </div>
+  <div class="input-row">
+    <div class="input-label"><span class="input-label-name">WACC pipeline (%)</span><span class="input-value" id="v-wacc">12.0%</span></div>
+    <input type="range" id="i-wacc" min="7" max="18" step="0.5" value="12">
+  </div>
+  <div class="input-row">
+    <div class="input-label"><span class="input-label-name">Acciones diluidas proyectadas (M)</span><span class="input-value" id="v-shares">350</span></div>
+    <input type="range" id="i-shares" min="304" max="390" step="1" value="350">
+    <div class="hint">304M en circulación + dilución ya emitida (opciones Pre-IPO a $1.07 casi seguras + Plan 2020 ITM + RSUs) ≈ <strong>350M plenamente diluidas hoy</strong>. Proyectado a 2031 con SBC futuro (~$56M/año): ~378M. Subestimar esto infla el precio: es el denominador de todo.</div>
+  </div>
+
+  <div class="section-label">Mercado</div>
+  <div class="input-row">
+    <div class="input-label"><span class="input-label-name">Precio actual ABCL ($)</span><span class="input-value" id="v-mkt">$4.80</span></div>
+    <input type="range" id="i-mkt" min="1" max="15" step="0.1" value="4.8">
+  </div>
+
+</aside>
+
+<main class="results-panel">
+
+  <section class="hero-result">
+    <div class="hero-grid">
+      <div class="scenario-card"><div class="scenario-label">Bajo</div><div class="scenario-price"><span class="scenario-price-currency">$</span><span id="price-low">—</span></div><div class="scenario-delta"><span class="delta-pct" id="delta-low">—</span><span class="delta-label">vs mercado</span></div></div>
+      <div class="scenario-card base"><div class="scenario-label">Base</div><div class="scenario-price"><span class="scenario-price-currency">$</span><span id="price-base">—</span></div><div class="scenario-delta"><span class="delta-pct" id="delta-base">—</span><span class="delta-label">vs mercado</span></div></div>
+      <div class="scenario-card"><div class="scenario-label">Alto</div><div class="scenario-price"><span class="scenario-price-currency">$</span><span id="price-high">—</span></div><div class="scenario-delta"><span class="delta-pct" id="delta-high">—</span><span class="delta-label">vs mercado</span></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Suma de las partes <span style="color:var(--text-dim);font-size:14px;font-weight:400;">— caso base, $M</span></h2>
+    <div class="card" style="margin-top:16px;">
+      <table class="sotp-table">
+        <thead><tr><th>Componente</th><th>Valor</th><th>% del bruto</th></tr></thead>
+        <tbody id="sotp-tbody"></tbody>
+      </table>
+      <div class="tam-box">
+        <strong>ABCL635 peak implícito:</strong> <span class="tam-figure" id="peak-out">—</span> = $<span id="tam-out">6.0</span>B TAM × <span id="share-out">30</span>% cuota × <span id="ous-out">1.1</span> ajuste.
+        El TAM global de VMS ronda <span class="tam-figure">$17-18B</span>; el segmento no-hormonal direccionable en US que cita AbCellera es <span class="tam-figure">$6B+</span>. La <strong>cuota de mercado</strong> es ahora el supuesto más sensible: como referencia, capturar la clase NK3R entera (~$2B) equivale a ~33% de ese TAM.
+        <br><br><strong>Suelo de valoración (valor de franquicia):</strong> ningún escenario cae por debajo de lo que <span class="tam-figure">persiste si ABCL635 falla</span>: caja + activos físicos − arrendamientos, MÁS el resto del pipeline, la plataforma tecnológica que genera moléculas nuevas, las patentes, los partners y Trianni. El fallo del lead no destruye la franquicia; solo elimina una de sus opciones. Por eso el caso bajo y el escenario "Fail" se anclan ahí, no en el valor de liquidación.
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Posición vs consenso analistas</h2>
+    <p class="comparables-subtitle">Comparativa con precios objetivo publicados y precio actual de mercado.</p>
+    <div class="card"><div class="comp-chart" id="comp-chart"><div class="comp-axis"></div></div></div>
+  </section>
+
+  <section>
+    <h2>Catalizadores próximos · impacto cualitativo</h2>
+    <div class="card">
+      <div style="display:grid;grid-template-columns:80px 1fr 130px;gap:16px;padding:14px 0;border-bottom:1px solid var(--border);align-items:center;"><span style="font-family:var(--mono);font-size:11px;color:var(--text-muted);">Q3 2026</span><span style="font-size:13px;">ABCL635 Phase 2 readout · el catalizador binario del modelo</span><span style="text-align:right;font-family:var(--mono);font-size:12px;font-weight:600;color:var(--positive);">PoS 40%→62%</span></div>
+      <div style="display:grid;grid-template-columns:80px 1fr 130px;gap:16px;padding:14px 0;border-bottom:1px solid var(--border);align-items:center;"><span style="font-family:var(--mono);font-size:11px;color:var(--text-muted);">Q4 2026</span><span style="font-size:13px;">ABCL575 Phase 1 readout · datos para out-license (clase OX40L)</span><span style="text-align:right;font-family:var(--mono);font-size:12px;font-weight:600;color:var(--positive);">↑ valor/prog</span></div>
+      <div style="display:grid;grid-template-columns:80px 1fr 130px;gap:16px;padding:14px 0;border-bottom:1px solid var(--border);align-items:center;"><span style="font-family:var(--mono);font-size:11px;color:var(--text-muted);">2027</span><span style="font-size:13px;">ABCL688 + ABCL386 entran en clínica (sube de IND a Ph1)</span><span style="text-align:right;font-family:var(--mono);font-size:12px;font-weight:600;color:var(--positive);">×2 reclasif.</span></div>
+      <div style="display:grid;grid-template-columns:80px 1fr 130px;gap:16px;padding:14px 0;align-items:center;"><span style="font-family:var(--mono);font-size:11px;color:var(--text-muted);">Risk</span><span style="font-size:13px;">ABCL635 Phase 2 fail → rNPV del lead a cero</span><span style="text-align:right;font-family:var(--mono);font-size:12px;font-weight:600;color:var(--negative);">switch: Fail</span></div>
+    </div>
+  </section>
+
+  <div class="disclaimer"><strong>Disclaimer:</strong> herramienta de análisis personal, NO asesoramiento financiero. Datos de filings públicos de AbCellera (10-K FY2025, balance Q1 2026, press release ABCL635) y fuentes públicas de mercado (VMS/Veozah). Una biotech pre-comercial puede perder gran parte de su valor según resultados clínicos. El supuesto de penetración del TAM es altamente sensible. Consulte a un asesor antes de invertir.</div>
+
+</main>
+</div>
+
+<footer>
+  <span>Construido con datos públicos · mayo 2026</span>
+  <span>Modelo SOTP v4 · Sin afiliación con AbCellera</span>
+</footer>
+</div>
+
+<script>
+// ============================================================
+// SOTP ENGINE v4 — lente única por activo, TAM→peak, sin burn (dilución lo absorbe)
+// ============================================================
+// Balance real Q1 2026 ($M): cash 77.1 + marketable sec 427.7 = net cash 504.7
+// Deferred gov contributions (pasivo): 176.1 · Deuda financiera: ~0
+const NET_CASH = 504.7;
+const GOV_TOTAL = 176.1;
+// Activos tangibles realizables (Q1 2026, $M)
+const PPE = 422.8;            // property & equipment net
+const EQUITY_INVESTEES = 65.3; // investments in equity accounted investees
+const LEASES = 134.3;        // operating lease liability (pasivo real)
+
+const state = {
+  switch: 'pending',
+  // TAM ABCL635
+  // TAM ABCL635 (TAM × cuota)
+  tam: 6, share: 30, ous: 1.1,
+  // clínica/financiero ABCL635
+  pos: 40, launch: 2031, margin: 35, devcost: 220,
+  // resto pipeline (valor/programa risk-adjusted)
+  vp1: 50, vpind: 25, vpdisc: 3,
+  // económicos
+  partner: 110, trianni: 15, govpct: 40,
+  // PLATAFORMA: valor del motor de generar moléculas nuevas + licensing de la tecnología,
+  // independiente de las moléculas ya nombradas. Persiste aunque falle cualquier programa.
+  platform: 210,
+  // haircut sobre inmuebles en el suelo (ajustable)
+  ppeHaircut: 60,
+  // corporativo/capital
+  burn: 120, wacc: 12, shares: 350,
+  mkt: 4.80,
+  // fijos
+  yearBase: 2026, ramp: 5, patent: 7, tax: 20, burnDecline: 0.05, burnEnd: 2031,
+  nPhase1: 1, nIndEnabling: 2, nDiscovery: 20,
+};
+
+// Peak desde TAM × cuota -> $M
+// tam: TAM no-hormonal en $B (ya incluye pacientes × precio); share: % cuota; ous: ajuste ex-US/neto
+function computePeak(tam, share, ous) {
+  return tam * 1000 * (share/100) * ous; // $B -> $M
+}
+
+// rNPV lead con coste de desarrollo restante
+function computeRNPV(peak, pos, launch, margin, wacc, ramp, patent, tax, base, devcost) {
+  if (pos === 0 || peak === 0) return { net: 0, pvSales: 0, pvCost: 0 };
+  let pvSales = 0; const cliff = launch + ramp + patent;
+  for (let y = base; y < cliff; y++) { if (y < launch) continue;
+    const yl = y - launch + 1; const sales = peak * Math.min(yl/ramp, 1);
+    const cf = sales * (margin/100) * (1 - tax/100) * (pos/100);
+    pvSales += cf / Math.pow(1 + wacc/100, y - base); }
+  const ip = Math.min(pos/100 + 0.4, 1); let pvCost = 0; const ytl = Math.max(launch - base, 1);
+  for (let y = base; y < launch; y++) pvCost += (devcost/ytl * ip) / Math.pow(1 + wacc/100, y - base);
+  return { net: pvSales - pvCost, pvSales, pvCost };
+}
+
+// VAN del burn corporativo (declinante) hasta autosostenibilidad
+function burnVAN(annual, decline, wacc, base, end) {
+  let v = 0; for (let y = base; y < end; y++) v += (annual * Math.pow(1 - decline, y - base)) / Math.pow(1 + wacc/100, y - base);
+  return v;
+}
+
+function buildSOTP(inp) {
+  const peak = computePeak(inp.tam, inp.share, inp.ous);
+  const r = computeRNPV(peak, inp.pos, inp.launch, inp.margin, inp.wacc, inp.ramp, inp.patent, inp.tax, inp.yearBase, inp.devcost);
+  const restPipeline = inp.nPhase1*inp.vp1 + inp.nIndEnabling*inp.vpind + inp.nDiscovery*inp.vpdisc;
+  const gov = GOV_TOTAL * (inp.govpct/100);
+  // El burn corporativo se ha retirado de la ecuación: asumimos que la empresa diluye
+  // (emite acciones) para financiar las pérdidas hasta ser autosostenible. Ese coste se
+  // refleja en el slider de "acciones diluidas proyectadas", no como una resta directa.
+  const components = [
+    { name: 'Net cash (caja + marketable sec.)', value: NET_CASH },
+    { name: 'ABCL635 rNPV (lead, neto coste dev.)', value: r.net },
+    { name: 'Resto pipeline (valor × programa)', value: restPipeline },
+    { name: 'Plataforma tecnológica + patentes', value: inp.platform },
+    { name: 'Partner milestones + royalties', value: inp.partner },
+    { name: 'Trianni licensing (acotado)', value: inp.trianni },
+    { name: `Gov funding incluido (${inp.govpct}%)`, value: gov },
+  ];
+  const rawEquity = components.reduce((a,c)=>a+c.value, 0);
+
+  // SUELO = VALOR DE FRANQUICIA: lo que persiste aunque ABCL635 (el lead) falle.
+  // Si el lead muere, SIGUEN vivos: el resto del pipeline, la plataforma que genera
+  // moléculas nuevas, las patentes, los partners y Trianni.
+  const tangible = NET_CASH + PPE * (inp.ppeHaircut/100) + EQUITY_INVESTEES - LEASES;
+  const franchiseFloor = tangible + restPipeline + inp.platform + inp.partner + inp.trianni;
+  const equity = Math.max(rawEquity, franchiseFloor);
+  const flooredApplied = rawEquity < franchiseFloor;
+  return { components, equity, rawEquity, peak, rnpv: r.net, flooredApplied, franchiseFloor, tangible };
+}
+
+function recalc() {
+  let effPos = state.pos, effPeakMul = 1;
+  if (state.switch === 'success') effPos = 62;
+  else if (state.switch === 'fail') effPos = 0;
+
+  // Sincronizar el slider de PoS con el PoS EFECTIVO que usa el cálculo.
+  // Si el switch sobrescribe el PoS (Success/Fail), el slider lo refleja y se
+  // bloquea para dejar claro que el control activo es el switch, no el slider.
+  const posSlider = document.getElementById('i-pos');
+  const posLabel = document.getElementById('v-pos');
+  if (state.switch === 'pending') {
+    posSlider.disabled = false;
+    posSlider.value = state.pos;
+    posLabel.textContent = state.pos + '%';
+    posLabel.style.opacity = '1';
+  } else {
+    posSlider.disabled = true;
+    posSlider.value = effPos;
+    posLabel.textContent = effPos + '%' + (state.switch === 'success' ? ' (success)' : ' (fail)');
+    posLabel.style.opacity = '0.6';
+  }
+
+  const base = buildSOTP({ ...state, pos: effPos });
+  // Escenarios con palancas MODERADAS (no "todo a favor"): rango más estrecho y realista.
+  // Bajo: peak algo menor, PoS −10, WACC +1, intangibles con descuento suave.
+  const low = buildSOTP({ ...state, pos: Math.max(effPos-5,0), share: state.share*0.8333, ous: state.ous*0.9,
+    wacc: state.wacc+0.5, devcost: state.devcost*1.0909, vp1: state.vp1*0.75, vpind: state.vpind*0.75, vpdisc: state.vpdisc*0.7,
+    partner: state.partner*0.75, trianni: state.trianni*0.7, platform: state.platform*0.8095, govpct: Math.max(state.govpct-5,0) });
+  // Alto: peak moderadamente mayor (no duplicado), PoS +10, WACC −1, intangibles con prima suave.
+  const high = buildSOTP({ ...state, pos: Math.min(effPos+10,90), share: Math.min(state.share*1.3,60), ous: state.ous*1.091,
+    wacc: Math.max(state.wacc-1,5), devcost: state.devcost*0.9, vp1: state.vp1*1.25, vpind: state.vpind*1.25, vpdisc: state.vpdisc*1.3,
+    partner: state.partner*1.25, trianni: state.trianni*1.3, govpct: Math.min(state.govpct+15,100) });
+
+  const pBase = base.equity / state.shares;
+  const pLow = low.equity / (state.shares + 4);
+  const pHigh = high.equity / (state.shares + 12);
+
+  document.getElementById('price-low').textContent = pLow.toFixed(2);
+  document.getElementById('price-base').textContent = pBase.toFixed(2);
+  document.getElementById('price-high').textContent = pHigh.toFixed(2);
+  const dlt = (id,p)=>{ const pct=((p/state.mkt)-1)*100; const el=document.getElementById(id);
+    el.textContent=(pct>=0?'+':'')+pct.toFixed(1)+'%'; el.className='delta-pct '+(pct>5?'positive':pct<-5?'negative':'neutral'); };
+  dlt('delta-low',pLow); dlt('delta-base',pBase); dlt('delta-high',pHigh);
+
+  // Indicador de suelo tangible en el caso bajo
+  const lowLabel = document.querySelector('.scenario-card:first-child .scenario-label');
+  if (lowLabel) lowLabel.textContent = low.flooredApplied ? 'Bajo · valor franquicia' : 'Bajo';
+
+  const tbody = document.getElementById('sotp-tbody'); tbody.innerHTML='';
+  const totalAbs = base.components.reduce((a,c)=>a+Math.abs(c.value),0);
+  base.components.forEach(c=>{ const pct=Math.abs(c.value)/totalAbs*100; const neg=c.value<0;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${c.name}</td><td>${neg?'(':''}$${Math.abs(c.value).toLocaleString(undefined,{maximumFractionDigits:0})}${neg?')':''}</td><td><span class="bar-container"><span class="bar-fill ${neg?'negative':''}" style="width:${pct}%"></span></span>${pct.toFixed(1)}%</td>`;
+    tbody.appendChild(tr); });
+  const tt=document.createElement('tr'); tt.className='total';
+  tt.innerHTML=`<td>Equity value total</td><td>$${Math.round(base.equity).toLocaleString()}M</td><td>$${pBase.toFixed(2)} / share</td>`;
+  tbody.appendChild(tt);
+
+  // TAM box echo
+  document.getElementById('peak-out').textContent = '$' + Math.round(base.peak).toLocaleString() + 'M';
+  document.getElementById('tam-out').textContent = state.tam.toFixed(1);
+  document.getElementById('share-out').textContent = state.share;
+  document.getElementById('ous-out').textContent = state.ous.toFixed(1);
+
+  renderComparables(pBase);
+  document.getElementById('market-price').textContent = state.mkt.toFixed(2);
+}
+
+function renderComparables(model) {
+  const chart = document.getElementById('comp-chart');
+  chart.querySelectorAll('.comp-marker').forEach(el=>el.remove());
+  const pts = [
+    { label:'Mercado', price:state.mkt, type:'market' },
+    { label:'Cantor', price:7.0, type:'analyst' },
+    { label:'Modelo', price:model, type:'model' },
+    { label:'Morningstar', price:9.5, type:'analyst' },
+    { label:'Jones Res.', price:11.0, type:'analyst' },
+  ];
+  const max = Math.max(14, model*1.15);
+  pts.forEach(p=>{ const pct=(p.price/max)*100; const m=document.createElement('div');
+    m.className='comp-marker '+p.type; m.style.left=Math.min(pct,98)+'%';
+    m.innerHTML=`<div class="comp-marker-price">$${p.price.toFixed(2)}</div><div class="comp-marker-dot"></div><div class="comp-marker-label">${p.label}</div>`;
+    m.style.bottom = p.type==='analyst' ? '80px' : '30px';
+    chart.appendChild(m); });
+}
+
+// Wiring
+document.querySelectorAll('#switch-p2 .switch-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{ document.querySelectorAll('#switch-p2 .switch-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active'); state.switch=btn.dataset.val; recalc(); });
+});
+const sliderMap = [
+  ['i-tam','v-tam','tam',v=>'$'+parseFloat(v).toFixed(1)+'B'],
+  ['i-share','v-share','share',v=>v+'%'],
+  ['i-ous','v-ous','ous',v=>parseFloat(v).toFixed(1)],
+  ['i-pos','v-pos','pos',v=>v+'%'],
+  ['i-launch','v-launch','launch',v=>v.toString()],
+  ['i-margin','v-margin','margin',v=>v+'%'],
+  ['i-devcost','v-devcost','devcost',v=>'$'+v+'M'],
+  ['i-vp1','v-vp1','vp1',v=>'$'+v+'M'],
+  ['i-vpind','v-vpind','vpind',v=>'$'+v+'M'],
+  ['i-vpdisc','v-vpdisc','vpdisc',v=>'$'+parseFloat(v)+'M'],
+  ['i-platform','v-platform','platform',v=>'$'+v+'M'],
+  ['i-partner','v-partner','partner',v=>'$'+v+'M'],
+  ['i-trianni','v-trianni','trianni',v=>'$'+v+'M'],
+  ['i-govpct','v-govpct','govpct',v=>v+'%'],
+  ['i-ppeh','v-ppeh','ppeHaircut',v=>v+'%'],
+  ['i-wacc','v-wacc','wacc',v=>parseFloat(v).toFixed(1)+'%'],
+  ['i-shares','v-shares','shares',v=>v.toString()],
+  ['i-mkt','v-mkt','mkt',v=>'$'+parseFloat(v).toFixed(2)],
+];
+sliderMap.forEach(([id,vid,key,fmt])=>{ const inp=document.getElementById(id);
+  inp.addEventListener('input',()=>{ state[key]=parseFloat(inp.value); document.getElementById(vid).textContent=fmt(inp.value); recalc(); }); });
+
+recalc();
+</script>
+</body>
+</html>
